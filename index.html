@@ -1,0 +1,707 @@
+```html
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nghệ Thuật Ứng Xử Trong Điều Dưỡng</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti cho phần Quiz -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        heading: ['Nunito', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            500: '#14b8a6', // Teal
+                            600: '#0d9488',
+                            900: '#134e4a',
+                        },
+                        medical: {
+                            500: '#3b82f6', // Blue
+                            700: '#1d4ed8',
+                        }
+                    },
+                    animation: {
+                        'float': 'float 3s ease-in-out infinite',
+                        'float-delayed': 'float 3s ease-in-out 1.5s infinite',
+                        'gradient-x': 'gradient-x 3s ease infinite',
+                        'shake': 'shake 0.5s cubic-bezier(.36,.07,.19,.97) both',
+                        'pulse-fast': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'fade-in-up': 'fadeInUp 0.8s ease-out forwards',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-15px)' },
+                        },
+                        'gradient-x': {
+                            '0%, 100%': { 'background-size': '200% 200%', 'background-position': 'left center' },
+                            '50%': { 'background-size': '200% 200%', 'background-position': 'right center' },
+                        },
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-1px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(2px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-4px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(4px, 0, 0)' }
+                        },
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(30px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        html { scroll-behavior: smooth; overflow-x: hidden; }
+        body { overflow-x: hidden; }
+        
+        /* Safe animations without external libraries */
+        .reveal { opacity: 0; animation: fadeInUp 0.8s ease-out forwards; }
+        .delay-100 { animation-delay: 100ms; }
+        .delay-200 { animation-delay: 200ms; }
+        .delay-300 { animation-delay: 300ms; }
+        
+        .quiz-option.selected-correct {
+            background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+            border-color: #22c55e;
+            color: #166534;
+            transform: scale(1.02);
+            box-shadow: 0 10px 15px -3px rgba(34, 197, 94, 0.2);
+        }
+        .quiz-option.selected-wrong {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            border-color: #ef4444;
+            color: #991b1b;
+        }
+        .quiz-option.disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+        }
+        
+        .hover-card {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .hover-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        
+        .bg-animated-gradient {
+            background: linear-gradient(-45deg, #1d4ed8, #0d9488, #3b82f6, #14b8a6);
+            background-size: 400% 400%;
+            animation: gradientBG 10s ease infinite;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-rose-400 selection:text-white">
+
+    <!-- Hero Section -->
+    <header class="relative bg-animated-gradient text-white overflow-hidden min-h-[90vh] flex items-center">
+        <!-- Floating decorative elements -->
+        <div class="absolute top-20 left-10 text-white/20 text-6xl animate-float"><i class="fa-solid fa-heart-pulse"></i></div>
+        <div class="absolute bottom-32 left-1/4 text-white/20 text-5xl animate-float-delayed"><i class="fa-solid fa-stethoscope"></i></div>
+        <div class="absolute top-40 right-20 text-white/20 text-7xl animate-float"><i class="fa-solid fa-notes-medical"></i></div>
+        <div class="absolute -bottom-20 -right-20 w-96 h-96 bg-yellow-300 opacity-20 rounded-full blur-3xl animate-pulse"></div>
+        <div class="absolute top-0 left-0 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-30 mix-blend-overlay"></div>
+        
+        <div class="absolute bottom-0 left-0 w-full">
+             <svg class="w-full h-auto text-slate-50 fill-current" viewBox="0 0 1440 200" xmlns="http://www.w3.org/2000/svg"><path d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,112C672,96,768,96,864,112C960,128,1056,160,1152,160C1248,160,1344,128,1392,112L1440,96L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"></path></svg>
+        </div>
+        
+        <div class="relative container mx-auto px-6 py-24 text-center z-10 animate-fade-in-up">
+            <span class="inline-block py-2 px-6 rounded-full bg-white/20 text-sm font-bold tracking-widest mb-6 border border-white/40 backdrop-blur-md uppercase shadow-[0_0_15px_rgba(255,255,255,0.3)]">
+                <i class="fa-solid fa-star text-yellow-300 mr-2 animate-spin-slow"></i> Cẩm Nang Ngành Y
+            </span>
+            <h1 class="text-5xl md:text-7xl font-heading font-black mb-6 leading-tight drop-shadow-lg">
+                Ứng Xử Với Bệnh Nhân <br>
+                <span class="bg-clip-text text-transparent bg-gradient-to-r from-yellow-300 via-pink-300 to-cyan-300 animate-gradient-x block mt-2">Đúng Cách Trong Điều Dưỡng</span>
+            </h1>
+            <p class="text-xl md:text-2xl text-slate-100 max-w-3xl mx-auto mb-12 opacity-95 font-medium drop-shadow-md">
+                Một người điều dưỡng giỏi không chỉ chữa bệnh bằng kỹ thuật, mà còn chữa lành bằng <span class="text-pink-300 font-bold">trái tim</span> và sự <span class="text-yellow-300 font-bold">thấu cảm</span>.
+            </p>
+            <a href="#van-de" class="inline-flex items-center gap-3 bg-white text-brand-600 hover:bg-gradient-to-r hover:from-yellow-300 hover:to-orange-400 hover:text-white px-10 py-5 rounded-full font-bold text-lg transition-all shadow-[0_0_20px_rgba(255,255,255,0.4)] hover:shadow-[0_0_30px_rgba(250,204,21,0.6)] transform hover:-translate-y-2 group">
+                Khám phá ngay 
+                <i class="fa-solid fa-arrow-down group-hover:animate-bounce"></i>
+            </a>
+        </div>
+    </header>
+
+    <!-- I. Vấn đề -->
+    <section id="van-de" class="py-24 bg-slate-50 overflow-hidden">
+        <div class="container mx-auto px-6 max-w-6xl">
+            <div class="flex flex-col md:flex-row items-center gap-16">
+                <div class="md:w-1/2 reveal">
+                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-gradient-to-br from-red-400 to-rose-600 text-white mb-8 text-3xl shadow-lg shadow-red-200 animate-bounce">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                    </div>
+                    <h2 class="text-4xl font-heading font-bold text-slate-800 mb-6 relative inline-block">
+                        I. Thực Trạng Vấn Đề
+                        <span class="absolute bottom-0 left-0 w-1/2 h-1 bg-rose-500 rounded-full"></span>
+                    </h2>
+                    <p class="text-xl text-slate-600 mb-6 leading-relaxed">Nhiều bệnh nhân phản ánh nhân viên y tế nói chuyện lạnh lùng, vội vàng hoặc thiếu giải thích. Điều dưỡng thường chịu áp lực công việc nên giao tiếp đôi khi chỉ tập trung vào kỹ thuật mà <span class="text-rose-500 font-bold">quên yếu tố tâm lý</span>.</p>
+                    
+                    <div class="bg-white border-l-8 border-brand-500 p-8 rounded-r-2xl shadow-xl hover:-translate-y-1 transition-transform duration-300">
+                        <h4 class="font-bold text-slate-800 text-xl mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-key text-amber-500"></i> Vấn đề cốt lõi:
+                        </h4>
+                        <p class="text-slate-700 text-lg">Điều dưỡng giỏi chuyên môn nhưng ứng xử chưa đúng có thể làm bệnh nhân <b>mất niềm tin, lo sợ và không hợp tác điều trị</b>.</p>
+                    </div>
+                </div>
+                <div class="md:w-1/2 relative reveal delay-200">
+                    <div class="absolute -inset-4 bg-gradient-to-tr from-brand-300 to-medical-300 rounded-[3rem] transform rotate-3 opacity-50 blur-lg animate-pulse-fast"></div>
+                    <img src="https://images.unsplash.com/photo-1516549655169-df83a0774514?ixlib=rb-1.2.1&auto=format&fit=crop&w=800&q=80" alt="Bệnh nhân lo lắng" class="relative rounded-[2rem] shadow-2xl object-cover h-96 w-full transform hover:scale-[1.03] hover:-rotate-1 transition-all duration-500 z-10 border-4 border-white">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- II. Đi sâu vào vấn đề -->
+    <section class="py-24 bg-white relative">
+        <div class="absolute top-0 right-0 w-64 h-64 bg-purple-100 rounded-full mix-blend-multiply filter blur-3xl opacity-70"></div>
+        <div class="absolute bottom-0 left-0 w-72 h-72 bg-teal-100 rounded-full mix-blend-multiply filter blur-3xl opacity-70"></div>
+
+        <div class="container mx-auto px-6 max-w-6xl relative z-10">
+            <div class="text-center mb-20 reveal">
+                <span class="inline-block py-1 px-4 rounded-full bg-purple-100 text-purple-700 font-bold tracking-wider uppercase text-sm mb-4 border border-purple-200"><i class="fa-solid fa-microscope mr-2"></i>Góc nhìn chuyên sâu</span>
+                <h2 class="text-4xl md:text-5xl font-heading font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-700 to-indigo-600 pb-2">II. Đi Sâu Vào Vấn Đề</h2>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-12">
+                <!-- Point 1 -->
+                <div class="hover-card bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-10 border-t-8 border-purple-500 reveal delay-100">
+                    <h3 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-4">
+                        <span class="bg-gradient-to-br from-purple-500 to-indigo-600 text-white w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-lg shadow-purple-200">1</span>
+                        Tâm lý tổn thương
+                    </h3>
+                    <p class="text-lg text-slate-600 mb-8">Khi nhập viện, bệnh nhân không chỉ "bị bệnh" mà còn sợ hãi, đau đớn, lo lắng chi phí. Một câu nói thiếu tế nhị có thể làm họ <span class="bg-rose-100 text-rose-700 px-2 rounded font-bold">căng thẳng gấp bội</span>.</p>
+                    
+                    <div class="space-y-6">
+                        <div class="p-6 bg-gradient-to-r from-red-50 to-white rounded-2xl border border-red-100 relative group transition-all hover:border-red-300">
+                            <div class="absolute -top-4 right-4 bg-red-500 text-white text-xs px-3 py-1 rounded-full font-bold shadow-md group-hover:scale-110 transition-transform"><i class="fa-solid fa-xmark mr-1"></i> KHÔNG NÊN</div>
+                            <p class="text-red-900 text-lg font-medium"><i class="fa-solid fa-quote-left text-red-200 mr-2 text-xl"></i>"Bệnh này nặng lắm, cố mà chịu."</p>
+                        </div>
+                        <div class="p-6 bg-gradient-to-r from-green-50 to-white rounded-2xl border border-green-100 relative group transition-all hover:border-green-300">
+                            <div class="absolute -top-4 right-4 bg-green-500 text-white text-xs px-3 py-1 rounded-full font-bold shadow-md group-hover:scale-110 transition-transform"><i class="fa-solid fa-check mr-1"></i> NÊN ÁP DỤNG</div>
+                            <p class="text-green-900 text-lg font-medium"><i class="fa-solid fa-quote-left text-green-200 mr-2 text-xl"></i>"Bác đang gặp khó khăn nhưng chúng cháu sẽ theo dõi sát và hỗ trợ bác."</p>
+                        </div>
+                    </div>
+                    <div class="mt-8 bg-amber-50 p-4 rounded-xl border border-amber-200 flex gap-3">
+                        <i class="fa-solid fa-lightbulb text-amber-500 text-2xl animate-pulse"></i>
+                        <p class="text-amber-900 font-medium">Bản chất: Cùng thông tin y khoa nhưng cách diễn đạt quyết định cảm xúc người nghe.</p>
+                    </div>
+                </div>
+
+                <!-- Point 2 -->
+                <div class="hover-card bg-white rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.08)] p-10 border-t-8 border-teal-500 reveal delay-200">
+                    <h3 class="text-2xl font-bold text-slate-800 mb-6 flex items-center gap-4">
+                        <span class="bg-gradient-to-br from-teal-400 to-emerald-600 text-white w-12 h-12 rounded-full flex items-center justify-center text-xl shadow-lg shadow-teal-200">2</span>
+                        Mất cân bằng quyền lực
+                    </h3>
+                    <p class="text-lg text-slate-600 mb-8">Điều dưỡng có chuyên môn, bệnh nhân thì không. Việc dùng thuật ngữ phức tạp hay nói quá nhanh khiến bệnh nhân cảm thấy <span class="bg-slate-200 text-slate-700 px-2 rounded font-bold">bị "bỏ rơi"</span>.</p>
+                    
+                    <div class="space-y-6">
+                        <div class="p-6 bg-gradient-to-r from-orange-50 to-white rounded-2xl border border-orange-100 relative group transition-all hover:border-orange-300">
+                            <div class="absolute -top-4 right-4 bg-orange-500 text-white text-xs px-3 py-1 rounded-full font-bold shadow-md group-hover:scale-110 transition-transform"><i class="fa-solid fa-xmark mr-1"></i> SAI</div>
+                            <p class="text-orange-900 text-lg font-medium"><i class="fa-solid fa-quote-left text-orange-200 mr-2 text-xl"></i>"Bác bị tăng huyết áp và cần dùng thuốc hạ áp theo phác đồ."</p>
+                            <p class="text-sm text-orange-700 mt-2 bg-white/60 p-2 rounded inline-block font-bold"><i class="fa-solid fa-arrow-turn-up rotate-90 mr-1"></i> Bệnh nhân không hiểu "phác đồ" là gì.</p>
+                        </div>
+                        <div class="p-6 bg-gradient-to-r from-blue-50 to-white rounded-2xl border border-blue-100 relative group transition-all hover:border-blue-300">
+                            <div class="absolute -top-4 right-4 bg-blue-500 text-white text-xs px-3 py-1 rounded-full font-bold shadow-md group-hover:scale-110 transition-transform"><i class="fa-solid fa-check mr-1"></i> ĐÚNG</div>
+                            <p class="text-blue-900 text-lg font-medium"><i class="fa-solid fa-quote-left text-blue-200 mr-2 text-xl"></i>"Huyết áp của bác đang cao, thuốc này giúp hạ huyết áp và bác cần uống đúng giờ."</p>
+                        </div>
+                    </div>
+                    <div class="mt-8 bg-sky-50 p-4 rounded-xl border border-sky-200 flex gap-3">
+                        <i class="fa-solid fa-star text-sky-500 text-2xl animate-spin-slow"></i>
+                        <p class="text-sky-900 font-medium">Ý nghĩa: Ứng xử đúng không phải nói nhiều mà là nói để bệnh nhân hiểu.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- III. Nguyên Nhân & IV. Hậu Quả -->
+    <section class="py-24 bg-slate-50 relative">
+        <div class="container mx-auto px-6 max-w-7xl">
+            <div class="grid lg:grid-cols-2 gap-16 items-center">
+                <!-- Nguyên Nhân -->
+                <div class="reveal">
+                    <h2 class="text-4xl font-heading font-bold text-slate-800 mb-10 flex items-center gap-4">
+                        <div class="bg-indigo-100 text-indigo-600 w-14 h-14 rounded-2xl flex items-center justify-center rotate-12"><i class="fa-solid fa-magnifying-glass-chart"></i></div>
+                        III. Tại Sao Xảy Ra Vấn Đề?
+                    </h2>
+                    <div class="space-y-6">
+                        <div class="flex gap-6 items-center bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-slate-100">
+                            <div class="bg-gradient-to-br from-amber-400 to-orange-500 w-16 h-16 rounded-full flex items-center justify-center text-white text-2xl flex-shrink-0 shadow-lg"><i class="fa-solid fa-weight-hanging"></i></div>
+                            <div>
+                                <h4 class="text-xl font-bold text-slate-800 mb-1">Áp lực công việc</h4>
+                                <p class="text-slate-600">Chăm sóc nhiều bệnh nhân cùng lúc nên dễ giao tiếp qua loa.</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-6 items-center bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-slate-100">
+                            <div class="bg-gradient-to-br from-blue-400 to-indigo-500 w-16 h-16 rounded-full flex items-center justify-center text-white text-2xl flex-shrink-0 shadow-lg"><i class="fa-solid fa-book-open"></i></div>
+                            <div>
+                                <h4 class="text-xl font-bold text-slate-800 mb-1">Thiếu đào tạo giao tiếp</h4>
+                                <p class="text-slate-600">Trường học thường chú trọng kỹ thuật lâm sàng hơn kỹ năng tâm lý.</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-6 items-center bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-slate-100">
+                            <div class="bg-gradient-to-br from-rose-400 to-red-500 w-16 h-16 rounded-full flex items-center justify-center text-white text-2xl flex-shrink-0 shadow-lg"><i class="fa-solid fa-battery-empty"></i></div>
+                            <div>
+                                <h4 class="text-xl font-bold text-slate-800 mb-1">Kiệt sức nghề nghiệp</h4>
+                                <p class="text-slate-600">Làm việc ca đêm, thiếu nghỉ ngơi khiến cảm xúc tiêu cực dễ tăng cao.</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-6 items-center bg-white p-5 rounded-2xl shadow-sm hover:shadow-md transition-shadow border border-slate-100">
+                            <div class="bg-gradient-to-br from-slate-600 to-slate-800 w-16 h-16 rounded-full flex items-center justify-center text-white text-2xl flex-shrink-0 shadow-lg"><i class="fa-solid fa-masks-theater"></i></div>
+                            <div>
+                                <h4 class="text-xl font-bold text-slate-800 mb-1">Định kiến & Quen thuộc</h4>
+                                <p class="text-slate-600">Cho rằng làm đúng kỹ thuật là đủ; hoặc giảm nhạy cảm với nỗi đau.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hậu Quả -->
+                <div class="bg-gradient-to-br from-rose-50 to-red-100 rounded-[2.5rem] p-10 md:p-12 shadow-2xl relative overflow-hidden border border-red-200 reveal delay-200">
+                    <div class="absolute top-0 right-0 w-40 h-40 bg-red-500 opacity-10 rounded-full blur-2xl transform translate-x-1/2 -translate-y-1/2"></div>
+                    <div class="absolute bottom-0 left-0 w-40 h-40 bg-rose-600 opacity-10 rounded-full blur-2xl transform -translate-x-1/2 translate-y-1/2"></div>
+                    
+                    <h2 class="text-4xl font-heading font-bold text-red-800 mb-10 flex items-center gap-3 relative z-10">
+                        <i class="fa-solid fa-skull-crossbones text-red-500 animate-pulse"></i> IV. Hậu Quả Để Lại
+                    </h2>
+                    
+                    <div class="space-y-8 relative z-10">
+                        <div class="bg-white/70 backdrop-blur-md p-6 rounded-2xl border border-white/50 shadow-sm hover:shadow-md transition-all">
+                            <h4 class="text-xl font-bold text-red-700 flex items-center gap-3 mb-3"><div class="bg-red-200 p-2 rounded-lg text-red-600"><i class="fa-solid fa-user-injured"></i></div> Đối với bệnh nhân</h4>
+                            <ul class="list-none text-red-900/80 text-lg space-y-2">
+                                <li><i class="fa-solid fa-arrow-right text-red-400 mr-2 text-sm"></i>Tăng lo âu, sợ hãi, không dám hỏi.</li>
+                                <li><i class="fa-solid fa-arrow-right text-red-400 mr-2 text-sm"></i>Bỏ thuốc hoặc không tuân thủ điều trị.</li>
+                                <li><i class="fa-solid fa-arrow-right text-red-400 mr-2 text-sm"></i>Mất hoàn toàn niềm tin vào y tế.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white/70 backdrop-blur-md p-6 rounded-2xl border border-white/50 shadow-sm hover:shadow-md transition-all">
+                            <h4 class="text-xl font-bold text-rose-700 flex items-center gap-3 mb-3"><div class="bg-rose-200 p-2 rounded-lg text-rose-600"><i class="fa-solid fa-user-nurse"></i></div> Đối với điều dưỡng</h4>
+                            <ul class="list-none text-red-900/80 text-lg space-y-2">
+                                <li><i class="fa-solid fa-arrow-right text-rose-400 mr-2 text-sm"></i>Dễ bị khiếu nại, phản ánh tiêu cực.</li>
+                                <li><i class="fa-solid fa-arrow-right text-rose-400 mr-2 text-sm"></i>Căng thẳng, áp lực hơn khi làm việc.</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white/70 backdrop-blur-md p-6 rounded-2xl border border-white/50 shadow-sm hover:shadow-md transition-all">
+                            <h4 class="text-xl font-bold text-orange-700 flex items-center gap-3 mb-3"><div class="bg-orange-200 p-2 rounded-lg text-orange-600"><i class="fa-solid fa-hospital"></i></div> Đối với bệnh viện</h4>
+                            <ul class="list-none text-red-900/80 text-lg space-y-2">
+                                <li><i class="fa-solid fa-arrow-right text-orange-400 mr-2 text-sm"></i>Giảm mức độ hài lòng của người bệnh.</li>
+                                <li><i class="fa-solid fa-arrow-right text-orange-400 mr-2 text-sm"></i>Ảnh hưởng nghiêm trọng hình ảnh cơ sở.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- V. Mục Tiêu & VI. Giải Pháp -->
+    <section class="py-24 bg-gradient-to-b from-brand-900 via-teal-900 to-slate-900 text-white relative overflow-hidden">
+        <div class="absolute inset-0 overflow-hidden pointer-events-none">
+            <div class="absolute top-1/4 left-1/4 w-2 h-2 bg-yellow-300 rounded-full animate-float shadow-[0_0_10px_#fde047]"></div>
+            <div class="absolute top-1/2 right-1/4 w-3 h-3 bg-cyan-300 rounded-full animate-float-delayed shadow-[0_0_15px_#67e8f9]"></div>
+            <div class="absolute bottom-1/4 left-1/3 w-4 h-4 bg-pink-300 rounded-full animate-float shadow-[0_0_20px_#f9a8d4]"></div>
+        </div>
+
+        <div class="container mx-auto px-6 max-w-7xl relative z-10">
+            
+            <div class="text-center mb-24 reveal">
+                <h2 class="text-4xl md:text-5xl font-heading font-bold mb-12 text-transparent bg-clip-text bg-gradient-to-r from-teal-200 to-emerald-200">V. Mục Tiêu Của Ứng Xử Đúng Cách</h2>
+                <div class="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                    <div class="bg-white/10 backdrop-blur-lg px-8 py-10 rounded-3xl border border-white/20 hover:bg-white/20 transition-all hover:-translate-y-2 shadow-2xl group">
+                        <div class="w-20 h-20 mx-auto bg-gradient-to-br from-pink-400 to-rose-600 rounded-2xl flex items-center justify-center mb-6 transform group-hover:rotate-12 transition-transform shadow-lg shadow-pink-500/50">
+                            <i class="fa-solid fa-shield-heart text-4xl text-white"></i>
+                        </div>
+                        <h4 class="font-bold text-2xl mb-4 text-white">An Toàn Tâm Lý</h4>
+                        <p class="text-brand-50 text-lg">Bệnh nhân cảm thấy được tôn trọng, yêu thương và hoàn toàn yên tâm.</p>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur-lg px-8 py-10 rounded-3xl border border-white/20 hover:bg-white/20 transition-all hover:-translate-y-2 shadow-2xl group delay-100">
+                        <div class="w-20 h-20 mx-auto bg-gradient-to-br from-blue-400 to-cyan-600 rounded-2xl flex items-center justify-center mb-6 transform group-hover:-rotate-12 transition-transform shadow-lg shadow-cyan-500/50">
+                            <i class="fa-solid fa-handshake-angle text-4xl text-white"></i>
+                        </div>
+                        <h4 class="font-bold text-2xl mb-4 text-white">Hợp Tác Điều Trị</h4>
+                        <p class="text-brand-50 text-lg">Lắng nghe hướng dẫn nhiệt tình và tuân thủ phác đồ điều trị tốt hơn.</p>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur-lg px-8 py-10 rounded-3xl border border-white/20 hover:bg-white/20 transition-all hover:-translate-y-2 shadow-2xl group delay-200">
+                        <div class="w-20 h-20 mx-auto bg-gradient-to-br from-amber-400 to-orange-600 rounded-2xl flex items-center justify-center mb-6 transform group-hover:rotate-12 transition-transform shadow-lg shadow-orange-500/50">
+                            <i class="fa-solid fa-user-tie text-4xl text-white"></i>
+                        </div>
+                        <h4 class="font-bold text-2xl mb-4 text-white">Chuyên Nghiệp Hóa</h4>
+                        <p class="text-brand-50 text-lg">Xây dựng hình ảnh người điều dưỡng nhân văn, uy tín, chuẩn mực.</p>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="border-white/10 my-20">
+
+            <div class="reveal">
+                <h2 class="text-4xl md:text-5xl font-heading font-bold text-center mb-20 text-transparent bg-clip-text bg-gradient-to-r from-yellow-200 to-amber-400">VI. Giải Pháp Chuyên Sâu</h2>
+                <div class="grid md:grid-cols-3 gap-10">
+                    
+                    <!-- Solution 1 -->
+                    <div class="hover-card bg-white text-slate-800 rounded-[2.5rem] p-8 shadow-2xl relative mt-10 border-b-8 border-blue-500">
+                        <div class="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-gradient-to-br from-blue-500 to-indigo-600 text-white w-20 h-20 rounded-2xl flex items-center justify-center text-3xl font-heading font-black shadow-xl shadow-blue-500/40 rotate-3">1</div>
+                        <h3 class="text-2xl font-bold text-center mt-10 mb-6 text-blue-700">Mô Hình Giao Tiếp 4 Bước</h3>
+                        <ul class="space-y-4 text-lg text-slate-600 mb-8">
+                            <li class="flex items-center"><i class="fa-solid fa-check-circle text-blue-500 mr-3 text-xl"></i> <b>Bước 1:</b> Chào hỏi, giới thiệu.</li>
+                            <li class="flex items-center"><i class="fa-solid fa-check-circle text-blue-500 mr-3 text-xl"></i> <b>Bước 2:</b> Lắng nghe vấn đề.</li>
+                            <li class="flex items-center"><i class="fa-solid fa-check-circle text-blue-500 mr-3 text-xl"></i> <b>Bước 3:</b> Giải thích dễ hiểu.</li>
+                            <li class="flex items-center"><i class="fa-solid fa-check-circle text-blue-500 mr-3 text-xl"></i> <b>Bước 4:</b> Xác nhận thông tin.</li>
+                        </ul>
+                        <div class="bg-blue-50 p-4 rounded-xl border border-blue-100 text-blue-900">
+                            <p class="font-medium"><i class="fa-solid fa-comment-dots text-blue-400 mr-2"></i>"Bác có thể nhắc lại giúp cháu cách uống thuốc để cháu chắc rằng mình đã giải thích rõ chưa ạ?"</p>
+                        </div>
+                    </div>
+
+                    <!-- Solution 2 -->
+                    <div class="hover-card bg-white text-slate-800 rounded-[2.5rem] p-8 shadow-2xl relative mt-10 border-b-8 border-pink-500 delay-100">
+                        <div class="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-gradient-to-br from-pink-500 to-rose-600 text-white w-20 h-20 rounded-2xl flex items-center justify-center text-3xl font-heading font-black shadow-xl shadow-pink-500/40 -rotate-3">2</div>
+                        <h3 class="text-2xl font-bold text-center mt-10 mb-6 text-pink-700">Đồng Cảm Lâm Sàng</h3>
+                        <p class="text-lg text-slate-600 mb-6 text-center">Không chỉ thương hại, mà phải nhận biết cảm xúc, phản hồi và hỗ trợ.</p>
+                        <div class="bg-pink-50 rounded-xl p-4 mb-6 text-center font-bold text-pink-700 text-lg border border-pink-100 shadow-inner">
+                            Quan sát <i class="fa-solid fa-arrow-right mx-2 text-pink-400"></i> Thừa nhận <i class="fa-solid fa-arrow-right mx-2 text-pink-400"></i> Hỗ trợ
+                        </div>
+                        <div class="bg-rose-50 p-4 rounded-xl border border-rose-100 text-rose-900">
+                            <p class="font-medium"><i class="fa-solid fa-heart text-rose-400 mr-2"></i>"Cháu thấy bác đang rất lo. Cháu sẽ giải thích kỹ hơn để bác yên tâm nhé."</p>
+                        </div>
+                    </div>
+
+                    <!-- Solution 3 -->
+                    <div class="hover-card bg-white text-slate-800 rounded-[2.5rem] p-8 shadow-2xl relative mt-10 border-b-8 border-teal-500 delay-200">
+                        <div class="absolute -top-10 left-1/2 transform -translate-x-1/2 bg-gradient-to-br from-teal-400 to-emerald-500 text-white w-20 h-20 rounded-2xl flex items-center justify-center text-3xl font-heading font-black shadow-xl shadow-teal-500/40 rotate-3">3</div>
+                        <h3 class="text-2xl font-bold text-center mt-10 mb-6 text-teal-700">Kiểm Soát Cảm Xúc</h3>
+                        <p class="text-lg text-slate-600 mb-6 text-center">Nhiều xung đột xuất phát từ cảm xúc. Tự bảo vệ mình bằng cách:</p>
+                        <ul class="space-y-4 text-lg text-slate-600 mb-6">
+                            <li class="flex items-start"><i class="fa-solid fa-wind text-teal-500 mr-3 mt-1 text-xl"></i> Hít thở sâu trước khi phản hồi cơn giận.</li>
+                            <li class="flex items-start"><i class="fa-solid fa-ban text-red-500 mr-3 mt-1 text-xl"></i> Tuyệt đối không tranh cãi.</li>
+                            <li class="flex items-start"><i class="fa-solid fa-bullseye text-teal-500 mr-3 mt-1 text-xl"></i> Tập trung giải quyết vấn đề.</li>
+                        </ul>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- VII. Tình Huống -->
+    <section class="py-24 bg-slate-100 overflow-hidden">
+        <div class="container mx-auto px-6 max-w-5xl">
+            <h2 class="text-4xl md:text-5xl font-heading font-bold text-center text-slate-800 mb-16 reveal">VII. Tình Huống Phân Tích Thực Tế</h2>
+            
+            <div class="bg-white rounded-[2rem] shadow-2xl overflow-hidden border border-slate-200 reveal delay-100">
+                <div class="bg-slate-800 p-8 text-white relative">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-white/5 rounded-bl-full"></div>
+                    <div class="flex items-start gap-6 relative z-10">
+                        <div class="w-16 h-16 bg-brand-500 rounded-full flex items-center justify-center text-3xl shadow-lg shrink-0">
+                            <i class="fa-solid fa-user-injured text-white"></i>
+                        </div>
+                        <div>
+                            <h4 class="text-sm font-bold uppercase tracking-widest text-brand-300 mb-2">Người nhà bệnh nhân bức xúc:</h4>
+                            <div class="bg-white text-slate-800 p-4 rounded-2xl rounded-tl-none inline-block shadow-lg">
+                                <p class="text-xl font-bold">"Sao chờ mãi chưa được tiêm thuốc? Làm ăn kiểu gì vậy!"</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid md:grid-cols-2">
+                    <div class="p-10 bg-red-50/50 border-r border-b md:border-b-0 border-slate-100 group hover:bg-red-50 transition-colors">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="w-10 h-10 bg-red-100 text-red-600 rounded-full flex items-center justify-center font-bold text-xl group-hover:scale-110 transition-transform"><i class="fa-solid fa-xmark"></i></div>
+                            <span class="text-red-600 font-bold text-lg uppercase tracking-wider">Phản ứng sai</span>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl rounded-tr-none shadow-md mb-6 border border-red-100">
+                            <p class="text-slate-800 font-medium text-lg">"Đợi đi, còn nhiều bệnh nhân khác chứ đâu phải mình nhà anh chị!"</p>
+                        </div>
+                        <div class="bg-red-100/50 p-4 rounded-xl border border-red-200">
+                            <p class="text-red-800"><b class="block mb-1"><i class="fa-solid fa-bolt text-red-500 mr-2"></i>Hậu quả:</b> Người nhà cảm thấy bị coi thường, cơn giận bùng nổ thành xung đột.</p>
+                        </div>
+                    </div>
+
+                    <div class="p-10 bg-green-50/50 group hover:bg-green-50 transition-colors">
+                        <div class="flex items-center gap-3 mb-6">
+                            <div class="w-10 h-10 bg-green-100 text-green-600 rounded-full flex items-center justify-center font-bold text-xl group-hover:scale-110 transition-transform"><i class="fa-solid fa-check"></i></div>
+                            <span class="text-green-600 font-bold text-lg uppercase tracking-wider">Phản ứng đúng</span>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl rounded-tl-none shadow-md mb-6 border border-green-100">
+                            <p class="text-slate-800 font-medium text-lg">"Em xin lỗi vì anh/chị phải chờ. Thuốc đang được chuẩn bị và em sẽ ưu tiên thực hiện ngay khi đến lượt ạ."</p>
+                        </div>
+                        <div class="bg-green-100/50 p-4 rounded-xl border border-green-200">
+                            <p class="text-green-800"><b class="block mb-1"><i class="fa-solid fa-leaf text-green-500 mr-2"></i>Kết quả:</b> Giảm ngay sự căng thẳng dù thời gian chờ chưa thay đổi.</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-gradient-to-r from-blue-50 to-indigo-50 p-6 md:p-8 text-center text-lg text-slate-700 border-t border-blue-100">
+                    <span class="inline-flex items-center justify-center w-12 h-12 bg-blue-100 text-blue-600 rounded-full mb-3"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <p><b>Phân tích sâu:</b> Điều làm người nhà bức xúc không chỉ là thời gian chờ, mà là cảm giác <b>"bị bỏ rơi, không được quan tâm"</b>.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- VIII. Kết Luận -->
+    <section class="py-32 bg-white relative">
+        <div class="absolute top-0 left-0 w-full overflow-hidden leading-none transform rotate-180">
+            <svg class="relative block w-full h-[50px]" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V0H0V27.35A600.21,600.21,0,0,0,321.39,56.44Z" fill="#f1f5f9"></path>
+            </svg>
+        </div>
+
+        <div class="container mx-auto px-6 max-w-4xl text-center relative z-10 reveal">
+            <i class="fa-solid fa-quote-left text-6xl text-brand-200 mb-8 animate-pulse"></i>
+            <h2 class="text-4xl md:text-5xl font-heading font-bold text-slate-800 mb-8">VIII. Lời Kết</h2>
+            <p class="text-2xl text-slate-600 leading-relaxed mb-12">Bản chất của ứng xử đúng cách trong điều dưỡng không nằm ở lời nói lịch sự sáo rỗng, mà ở khả năng: <br><span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-600 to-medical-600 font-bold block mt-4 text-3xl">Hiểu Cảm Xúc - Giảm Nỗi Sợ<br>Truyền Đạt Dễ Hiểu - Giữ Sự Tôn Trọng</span></p>
+            
+            <div class="relative inline-block group">
+                <div class="absolute -inset-1 bg-gradient-to-r from-pink-600 to-purple-600 rounded-3xl blur opacity-25 group-hover:opacity-60 transition duration-1000 group-hover:duration-200"></div>
+                <div class="relative bg-white border border-slate-100 rounded-3xl p-10 shadow-2xl">
+                    <p class="text-3xl md:text-4xl font-heading font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-500 leading-tight">
+                        "Một điều dưỡng chuyên nghiệp là người chữa lành bằng cả kỹ thuật và cách ứng xử."
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- IX. Quiz Trắc Nghiệm -->
+    <section id="quiz-section" class="py-24 bg-slate-900 border-t border-slate-800 text-white relative overflow-hidden">
+        <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20"></div>
+        
+        <div class="container mx-auto px-6 max-w-4xl relative z-10 reveal">
+            <div class="text-center mb-16">
+                <span class="bg-gradient-to-r from-brand-500 to-medical-500 text-white text-sm font-bold px-4 py-2 rounded-full uppercase tracking-widest mb-4 inline-block shadow-[0_0_15px_rgba(20,184,166,0.5)]">Thử Thách Cuối Cùng</span>
+                <h2 class="text-4xl md:text-5xl font-heading font-bold text-white">IX. Trắc Nghiệm: Đúng hay Sai?</h2>
+                <p class="text-slate-300 mt-6 text-xl">Hãy chọn đáp án cho 10 nhận định dưới đây để kiểm tra mức độ thấu cảm của bạn.</p>
+            </div>
+
+            <!-- Quiz Container -->
+            <div id="quiz-container" class="bg-white text-slate-800 rounded-[2.5rem] shadow-2xl p-8 md:p-12 relative">
+                
+                <div class="flex justify-between items-center mb-8 border-b-2 border-slate-100 pb-6">
+                    <span id="question-counter" class="text-brand-600 font-bold text-lg bg-brand-50 px-4 py-2 rounded-lg">Câu hỏi: 1 / 10</span>
+                    <span id="score-display" class="text-slate-500 font-bold text-lg bg-slate-100 px-4 py-2 rounded-lg">Điểm: 0</span>
+                </div>
+
+                <div id="question-text" class="text-2xl text-slate-800 font-heading font-bold mb-10 min-h-[100px] leading-relaxed">
+                    <!-- Question will appear here -->
+                </div>
+
+                <div class="grid grid-cols-2 gap-6 mb-8">
+                    <button id="btn-true" class="quiz-btn border-2 border-slate-200 rounded-2xl py-6 text-2xl font-black text-slate-500 hover:bg-brand-50 hover:border-brand-400 hover:text-brand-600 transition-all shadow-sm hover:shadow-md transform hover:-translate-y-1">ĐÚNG</button>
+                    <button id="btn-false" class="quiz-btn border-2 border-slate-200 rounded-2xl py-6 text-2xl font-black text-slate-500 hover:bg-rose-50 hover:border-rose-400 hover:text-rose-600 transition-all shadow-sm hover:shadow-md transform hover:-translate-y-1">SAI</button>
+                </div>
+
+                <div id="feedback-box" class="hidden rounded-2xl p-6 mb-8 text-lg border-l-8">
+                    <h4 id="feedback-title" class="font-bold mb-3 flex items-center gap-2 text-xl"></h4>
+                    <p id="feedback-desc" class="font-medium"></p>
+                </div>
+
+                <div class="text-right">
+                    <button id="btn-next" class="hidden bg-gradient-to-r from-brand-500 to-medical-500 hover:from-brand-600 hover:to-medical-600 text-white font-bold py-4 px-10 rounded-full transition-all shadow-lg hover:shadow-xl transform hover:-translate-y-1 text-lg">Câu tiếp theo <i class="fa-solid fa-arrow-right ml-2 animate-pulse"></i></button>
+                </div>
+
+                <!-- Final Result Screen -->
+                <div id="result-screen" class="hidden text-center py-10">
+                    <div class="relative inline-block mb-8">
+                        <div class="absolute -inset-4 bg-green-400 rounded-full blur-xl opacity-30 animate-pulse"></div>
+                        <div class="w-32 h-32 rounded-full bg-gradient-to-br from-green-400 to-emerald-600 text-white flex items-center justify-center text-6xl mx-auto shadow-2xl relative z-10">
+                            <i class="fa-solid fa-trophy"></i>
+                        </div>
+                    </div>
+                    
+                    <h3 class="text-4xl font-heading font-black text-slate-800 mb-4 text-transparent bg-clip-text bg-gradient-to-r from-green-600 to-teal-500">Hoàn Thành Xuất Sắc!</h3>
+                    <p class="text-2xl text-slate-600 mb-8 font-medium">Bạn đã thấu hiểu đúng <span id="final-score" class="font-black text-brand-600 text-4xl mx-2"></span>/10 tình huống.</p>
+                    <p class="text-slate-500 text-lg italic mb-10 max-w-2xl mx-auto">Hy vọng bạn sẽ áp dụng thật tốt nghệ thuật ứng xử này vào công việc thực tế để mang lại sự an tâm, ấm áp cho mọi người bệnh.</p>
+                    <button id="btn-restart" class="bg-slate-800 hover:bg-black text-white font-bold py-4 px-10 rounded-full transition-all shadow-xl hover:shadow-2xl transform hover:-translate-y-1 text-lg">
+                        <i class="fa-solid fa-rotate-right mr-3 animate-spin-slow"></i> Trải nghiệm lại
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer class="bg-black text-slate-400 py-10 text-center text-sm border-t border-slate-800">
+        <p class="text-lg">Thiết kế bằng cả trái tim <i class="fa-solid fa-heart text-rose-500 animate-pulse mx-1"></i> vì sự nghiệp Y Tế nhân văn.</p>
+        <p class="mt-2 opacity-60">&copy; 2024 Cẩm nang Ứng Xử Điều Dưỡng.</p>
+    </footer>
+
+    <!-- Logic Script -->
+    <script>
+        // Simple Intersection Observer to trigger reveal animations safely
+        document.addEventListener("DOMContentLoaded", function() {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.animationPlayState = 'running';
+                        entry.target.style.opacity = 1;
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            document.querySelectorAll('.reveal').forEach((el) => {
+                el.style.animationPlayState = 'paused';
+                observer.observe(el);
+            });
+        });
+
+        // Quiz Logic
+        const quizData = [
+            { question: "Bệnh nhân khi nhập viện thường chỉ quan tâm đến việc chữa trị bệnh lý thể chất, không bị ảnh hưởng nhiều về tâm lý.", isTrue: false, explanation: "Khi nhập viện, bệnh nhân thường có cảm giác sợ hãi, đau đớn, lo lắng về chi phí. Họ không chỉ 'bị bệnh' mà còn 'bị tổn thương tâm lý'." },
+            { question: "Sử dụng nhiều thuật ngữ y khoa chuyên sâu là cách tốt nhất để thể hiện sự chuyên nghiệp và giúp bệnh nhân hiểu rõ phác đồ.", isTrue: false, explanation: "Bệnh nhân không hiểu thuật ngữ y khoa. Dùng nhiều thuật ngữ khiến họ dễ cảm thấy bị 'bỏ rơi'. Ứng xử đúng là nói để bệnh nhân hiểu." },
+            { question: "Mô hình giao tiếp 4 bước bao gồm: Chào hỏi - Lắng nghe - Giải thích ngôn ngữ dễ hiểu - Xác nhận bệnh nhân đã hiểu.", isTrue: true, explanation: "Tuyệt vời! Áp dụng mô hình này hằng ngày giúp giảm đáng kể sai sót do bệnh nhân hiểu nhầm thông tin." },
+            { question: "Một nguyên nhân khiến giao tiếp kém là do điều dưỡng đã quá quen thuộc với môi trường bệnh viện, dẫn đến giảm sự nhạy cảm với nỗi đau của người bệnh.", isTrue: true, explanation: "Chính xác. Sự 'quen thuộc' hay 'thiếu đồng cảm' dần làm nhân viên y tế xem nỗi đau của người bệnh là việc bình thường." },
+            { question: "Giao tiếp lạnh lùng chỉ làm bệnh nhân buồn bã chứ không ảnh hưởng đến kết quả điều trị y khoa.", isTrue: false, explanation: "Hậu quả rất nghiêm trọng: Bệnh nhân có thể bỏ thuốc, không tuân thủ điều trị do thiếu niềm tin hoặc sợ hãi." },
+            { question: "Kỹ năng 'Đồng cảm lâm sàng' không chỉ dừng lại ở sự thương hại, mà là nhận biết cảm xúc, phản hồi và hỗ trợ.", isTrue: true, explanation: "Đúng! Công thức chuẩn của đồng cảm lâm sàng là: Quan sát → Thừa nhận → Hỗ trợ." },
+            { question: "Khi người nhà nóng giận lớn tiếng vì chờ lâu, cách tốt nhất là giải thích ngay: 'Còn rất nhiều người đang đợi, phải từ từ'.", isTrue: false, explanation: "Phản ứng này sẽ làm họ cảm thấy bị coi thường. Nên xin lỗi và cam kết ưu tiên khi đến lượt để xoa dịu." },
+            { question: "Mục tiêu của ứng xử đúng cách là đem lại 'An toàn tâm lý', 'Sự hợp tác điều trị' và 'Chuyên nghiệp hóa hình ảnh'.", isTrue: true, explanation: "Đúng vậy! Đây là 3 trụ cột giúp xây dựng hình ảnh người điều dưỡng nhân văn, uy tín." },
+            { question: "Phần lớn xung đột gay gắt trong bệnh viện xuất phát từ sai sót chuyên môn kỹ thuật thay vì vấn đề cảm xúc.", isTrue: false, explanation: "Ngược lại, thực tế cho thấy đa phần các xung đột xuất phát từ CẢM XÚC (thái độ, lời nói) chứ không phải chuyên môn." },
+            { question: "Bản chất của ứng xử đúng cách là khả năng hiểu cảm xúc, giảm nỗi sợ và giữ sự tôn trọng.", isTrue: true, explanation: "Chính xác tuyệt đối! Một điều dưỡng chuyên nghiệp chữa lành bằng cả kỹ thuật lâm sàng và sự thấu cảm." }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+
+        const quizContainer = document.getElementById('quiz-container');
+        const questionText = document.getElementById('question-text');
+        const counterText = document.getElementById('question-counter');
+        const scoreText = document.getElementById('score-display');
+        const btnTrue = document.getElementById('btn-true');
+        const btnFalse = document.getElementById('btn-false');
+        const btnNext = document.getElementById('btn-next');
+        const feedbackBox = document.getElementById('feedback-box');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackDesc = document.getElementById('feedback-desc');
+        const resultScreen = document.getElementById('result-screen');
+        const btnRestart = document.getElementById('btn-restart');
+
+        function loadQuestion() {
+            btnTrue.className = "quiz-btn border-2 border-slate-200 rounded-2xl py-6 text-2xl font-black text-slate-500 hover:bg-brand-50 hover:border-brand-400 hover:text-brand-600 transition-all shadow-sm hover:shadow-md transform hover:-translate-y-1";
+            btnFalse.className = "quiz-btn border-2 border-slate-200 rounded-2xl py-6 text-2xl font-black text-slate-500 hover:bg-rose-50 hover:border-rose-400 hover:text-rose-600 transition-all shadow-sm hover:shadow-md transform hover:-translate-y-1";
+            btnTrue.disabled = false;
+            btnFalse.disabled = false;
+            feedbackBox.classList.add('hidden');
+            btnNext.classList.add('hidden');
+            quizContainer.classList.remove('animate-shake');
+
+            const currentQ = quizData[currentQuestionIndex];
+            questionText.innerHTML = `<i class="fa-solid fa-quote-left text-brand-300 mr-2 text-3xl"></i>${currentQ.question}`;
+            counterText.innerText = `Câu hỏi: ${currentQuestionIndex + 1} / ${quizData.length}`;
+        }
+
+        function triggerConfetti() {
+            var duration = 3 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+            function randomInRange(min, max) { return Math.random() * (max - min) + min; }
+            var interval = setInterval(function() {
+                var timeLeft = animationEnd - Date.now();
+                if (timeLeft <= 0) { return clearInterval(interval); }
+                var particleCount = 50 * (timeLeft / duration);
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+            }, 250);
+        }
+
+        function handleAnswer(userAnswer) {
+            const currentQ = quizData[currentQuestionIndex];
+            const isCorrect = (userAnswer === currentQ.isTrue);
+
+            btnTrue.disabled = true;
+            btnFalse.disabled = true;
+            btnTrue.classList.add('disabled');
+            btnFalse.classList.add('disabled');
+
+            if (userAnswer === true) {
+                btnTrue.className = `quiz-btn border-2 py-6 text-2xl font-black transition-all ${isCorrect ? 'selected-correct' : 'selected-wrong'}`;
+            } else {
+                btnFalse.className = `quiz-btn border-2 py-6 text-2xl font-black transition-all ${isCorrect ? 'selected-correct' : 'selected-wrong'}`;
+            }
+
+            if (isCorrect) {
+                score++;
+                scoreText.innerText = `Điểm: ${score}`;
+                feedbackBox.className = "rounded-2xl p-6 mb-8 bg-green-50 border-l-8 border-green-500 text-green-800 shadow-inner";
+                feedbackTitle.innerHTML = `<i class="fa-solid fa-circle-check text-2xl"></i> Tuyệt vời! Chính xác!`;
+            } else {
+                feedbackBox.className = "rounded-2xl p-6 mb-8 bg-red-50 border-l-8 border-red-500 text-red-800 shadow-inner";
+                feedbackTitle.innerHTML = `<i class="fa-solid fa-circle-xmark text-2xl"></i> Rất tiếc, chưa đúng!`;
+                quizContainer.classList.remove('animate-shake');
+                void quizContainer.offsetWidth; // trigger reflow
+                quizContainer.classList.add('animate-shake');
+            }
+
+            feedbackDesc.innerHTML = `<b>Giải thích:</b> ${currentQ.explanation}`;
+            feedbackBox.classList.remove('hidden');
+            btnNext.classList.remove('hidden');
+            
+            if (currentQuestionIndex === quizData.length - 1) {
+                btnNext.innerHTML = 'Xem Bảng Vàng Kết Quả <i class="fa-solid fa-flag-checkered ml-2"></i>';
+            }
+        }
+
+        btnTrue.addEventListener('click', () => handleAnswer(true));
+        btnFalse.addEventListener('click', () => handleAnswer(false));
+
+        btnNext.addEventListener('click', () => {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < quizData.length) {
+                loadQuestion();
+            } else {
+                document.getElementById('question-text').parentElement.querySelectorAll('div:not(#result-screen):not(.absolute)').forEach(el => el.classList.add('hidden'));
+                resultScreen.classList.remove('hidden');
+                document.getElementById('final-score').innerText = score;
+                triggerConfetti();
+            }
+        });
+
+        btnRestart.addEventListener('click', () => {
+            currentQuestionIndex = 0;
+            score = 0;
+            scoreText.innerText = `Điểm: 0`;
+            resultScreen.classList.add('hidden');
+            
+            const container = document.getElementById('quiz-container');
+            const elementsToShow = ['question-counter', 'score-display', 'question-text', 'btn-true', 'btn-false'];
+            
+            container.querySelectorAll('*').forEach(el => {
+                if(el.id === 'question-counter' || el.id === 'score-display') el.parentElement.classList.remove('hidden');
+                if(elementsToShow.includes(el.id)) el.classList.remove('hidden');
+                if(el.id === 'btn-true' || el.id === 'btn-false') el.parentElement.classList.remove('hidden');
+            });
+            
+            loadQuestion();
+        });
+
+        loadQuestion();
+    </script>
+</body>
+</html>
+
+
+```
